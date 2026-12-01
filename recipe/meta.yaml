@@ -23,7 +23,7 @@ source:
 {% else %}
   url: https://github.com/LaBiOmicS/q2-consensus-taxonomy/archive/refs/tags/{{ version }}.tar.gz
   # curl -sL <url> | sha256sum
-  sha256: a53c3cb9cd483489f2c69a08eb7d9f08a6c7cca42ff4e9c5a5e5476ca3b22791
+  sha256: a4eb308549e96898dccd4c7241e53400152b00e1ad78799ac5bdff3f5b473c36
 {% endif %}
 
 build:
