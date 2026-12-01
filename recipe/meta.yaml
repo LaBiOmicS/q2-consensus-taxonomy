@@ -1,0 +1,78 @@
+# conda recipe for q2-consensus-taxonomy (conda-build / bioconda format).
+#
+# qiime2 and q2-types are only published on the QIIME 2 channel
+# (https://packages.qiime2.org), not on conda-forge or bioconda, so this
+# recipe cannot be accepted by either today. Build it for an own channel:
+#
+#   conda build recipe \
+#     -c https://packages.qiime2.org/qiime2/2026.10/qiime2/released \
+#     -c conda-forge -c bioconda
+#   anaconda upload --user labiomics <path to the .conda file>
+#
+# Set Q2P_LOCAL_SOURCE=1 to build from this checkout instead of the tag.
+{% set name = "q2-consensus-taxonomy" %}
+{% set version = "2026.12.1" %}
+
+package:
+  name: {{ name }}
+  version: {{ version }}
+
+source:
+{% if environ.get("Q2P_LOCAL_SOURCE") %}
+  path: ..
+{% else %}
+  url: https://github.com/LaBiOmicS/q2-consensus-taxonomy/archive/refs/tags/{{ version }}.tar.gz
+  # curl -sL <url> | sha256sum
+  sha256: a53c3cb9cd483489f2c69a08eb7d9f08a6c7cca42ff4e9c5a5e5476ca3b22791
+{% endif %}
+
+build:
+  number: 0
+  noarch: python
+  script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv
+  run_exports: []
+  entry_points:
+    - q2-consensus-taxonomy-check = q2_consensus_taxonomy._check:main
+
+requirements:
+  host:
+    - python >=3.10
+    - pip
+    - setuptools >=64
+  run:
+    - python >=3.10
+    - qiime2 >=2024.10
+    - q2-types >=2024.10
+    - pandas
+
+test:
+  requires:
+    - pytest
+    - q2cli
+  imports:
+    - q2_consensus_taxonomy
+    - q2_consensus_taxonomy.plugin_setup
+  commands:
+    - qiime dev refresh-cache
+    - q2-consensus-taxonomy-check
+    - qiime consensus-taxonomy --help
+    - pytest -q --pyargs q2_consensus_taxonomy
+
+about:
+  home: https://github.com/LaBiOmicS/q2-consensus-taxonomy
+  license: MIT
+  license_family: MIT
+  license_file: LICENSE
+  summary: QIIME 2 plugin for multi-database consensus taxonomy voting and LCA resolution.
+  description: |
+    Combines taxonomy assignments obtained against different reference
+    databases (SILVA, Greengenes2, GTDB, HOMD, GSR-DB, ...) into one
+    consensus FeatureData[Taxonomy] using lineage-consistent,
+    confidence-weighted voting, LCA truncation and LPSN/GTDB nomenclature
+    harmonization.
+  doc_url: https://labiomics.github.io/q2-consensus-taxonomy/
+  dev_url: https://github.com/LaBiOmicS/q2-consensus-taxonomy
+
+extra:
+  recipe-maintainers:
+    - TODO-AUTHOR  # GitHub handle

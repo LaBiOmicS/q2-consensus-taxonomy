@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: flake8
+        run: |
+          pip install "flake8>=7" flake8-pyproject
+          flake8
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Oldest supported: the 2024.10 amplicon distribution
+          - qiime2: "2024.10"
+            env-url: "https://data.qiime2.org/distro/amplicon/qiime2-amplicon-2024.10-py310-linux-conda.yml"
+          # Current release (the amplicon plugins are in the main
+          # distribution since 2026.4)
+          - qiime2: "2026.10"
+            env-url: "https://raw.githubusercontent.com/qiime2/distributions/refs/heads/dev/2026.10/qiime2/released/rachis-qiime2-linux-64-conda.yml"
+    name: test (QIIME 2 ${{ matrix.qiime2 }})
+    defaults:
+      run:
+        shell: bash -l {0}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Download official QIIME 2 environment file
+        run: wget -q -O qiime2-env.yml "${{ matrix.env-url }}"
+
+      - name: Create QIIME 2 environment
+        uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-file: qiime2-env.yml
+          environment-name: q2-${{ matrix.qiime2 }}
+          cache-environment: true
+
+      - name: Add test tooling (environment.yml)
+        run: micromamba install -n q2-${{ matrix.qiime2 }} -f environment.yml -y
+
+      - name: Install q2-consensus-taxonomy
+        run: |
+          pip install -e . --no-deps
+          qiime dev refresh-cache
+          q2-consensus-taxonomy-check
+          qiime consensus-taxonomy --help
+
+      - name: Run tests with coverage
+        run: |
+          pytest --cov=q2_consensus_taxonomy --cov-report=term-missing \
+                 --cov-report=xml q2_consensus_taxonomy
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.qiime2 }}
+          path: coverage.xml
+
+      - name: Check wheel contents
+        run: |
+          pip wheel . --no-deps --no-build-isolation -w dist
+          python -m zipfile -l dist/*.whl | tee wheel-contents.txt
+          for f in q2_consensus_taxonomy/citations.bib q2_consensus_taxonomy/lpsn_synonyms.json \
+                   q2_consensus_taxonomy/silva_group_synonyms.json entry_points.txt; do
+            grep -q "$f" wheel-contents.txt || { echo "missing $f"; exit 1; }
+          done

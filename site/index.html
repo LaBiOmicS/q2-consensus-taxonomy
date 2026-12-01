@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>q2-consensus-taxonomy</title>
+<meta name="description" content="q2-consensus-taxonomy is a QIIME 2 plugin that combines taxonomy assignments from several reference databases (SILVA, GTDB, Greengenes2, HOMD, ...) into one consensus taxonomy with lineage-consistent, confidence-weighted voting, LCA truncation and LPSN/GTDB nomenclature harmonization.">
+<meta property="og:title" content="q2-consensus-taxonomy">
+<meta property="og:description" content="One taxonomy from several databases in QIIME 2: rank-by-rank voting, LCA truncation and LPSN-checked nomenclature.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://labiomics.github.io/q2-consensus-taxonomy/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23123b37'/%3E%3Crect x='5' y='6' width='9' height='4' rx='1.5' fill='%230072B2'/%3E%3Crect x='5' y='14' width='9' height='4' rx='1.5' fill='%23E69F00'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23009E73'/%3E%3Crect x='20' y='13' width='7' height='6' rx='1.5' fill='%234fd1bd'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f5f0;
+  --paper: #fffdf9;
+  --ink: #142321;
+  --ink-2: #3c4d4a;
+  --muted: #6a7a76;
+  --line: #e2ded4;
+  --line-2: #ece8df;
+  --teal: #0e7c6f;
+  --teal-ink: #0a5d54;
+  --teal-soft: #e1f0ec;
+  --amber: #c26a12;
+  --amber-soft: #f9ead8;
+  --dark: #102422;
+  --dark-2: #173230;
+  --dark-line: #24423f;
+  --dark-text: #dfeae7;
+  --dark-muted: #8ea8a2;
+  --term-teal: #4fd1bd;
+  --term-amber: #f2a54a;
+  --c-red: #c8413a;
+  --c-orange: #df7f24;
+  --c-yellow: #d4a514;
+  --c-green: #2f9a5c;
+  --c-purple: #8a4bb0;
+  --c-blue: #2f7fc0;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(20,35,33,.05), 0 8px 24px -12px rgba(20,35,33,.18);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1615; --paper: #12201e; --ink: #e5eeeb; --ink-2: #bccbc7; --muted: #8aa09b;
+    --line: #22332f; --line-2: #1b2a28; --teal: #3cc7b2; --teal-ink: #6fdcca; --teal-soft: #12302c;
+    --amber: #f0a04b; --amber-soft: #33240f; --dark: #081110; --dark-2: #0f1d1b;
+    --dark-line: #1f3532; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.6);
+    --c-red: #e2645c; --c-orange: #f0994a; --c-yellow: #e8c043; --c-green: #4cbf7c; --c-purple: #b07ad4; --c-blue: #5aa5e0;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1615; --paper: #12201e; --ink: #e5eeeb; --ink-2: #bccbc7; --muted: #8aa09b;
+  --line: #22332f; --line-2: #1b2a28; --teal: #3cc7b2; --teal-ink: #6fdcca; --teal-soft: #12302c;
+  --amber: #f0a04b; --amber-soft: #33240f; --dark: #081110; --dark-2: #0f1d1b;
+  --dark-line: #1f3532; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.6);
+  --c-red: #e2645c; --c-orange: #f0994a; --c-yellow: #e8c043; --c-green: #4cbf7c; --c-purple: #b07ad4; --c-blue: #5aa5e0;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16.5px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+a { color: var(--teal); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { color: var(--teal-ink); }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+code, pre, .mono { font-family: var(--mono); }
+code { font-size: .86em; background: var(--line-2); padding: .12em .4em; border-radius: 5px; color: var(--ink); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .wrap { padding: 0 28px; } }
+
+/* ---------- Navigation ---------- */
+.nav { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: saturate(140%) blur(10px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.nav.scrolled { border-bottom-color: var(--line); }
+.nav .wrap { display: flex; align-items: center; height: 60px; gap: 20px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; letter-spacing: -.01em; font-size: 1.02rem; }
+.brand svg { width: 28px; height: 28px; flex: none; }
+.brand small { font: 500 .72rem var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+.nav-links { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+.nav-links a { color: var(--ink-2); text-decoration: none; font-size: .93rem; font-weight: 500; }
+.nav-links a:hover { color: var(--ink); }
+.nav-links .pill { color: var(--paper); background: var(--ink); padding: 7px 14px; border-radius: 9px; }
+.nav-links .pill:hover { color: var(--paper); opacity: .9; }
+.icon-btn { background: none; border: 1px solid var(--line); border-radius: 9px; width: 36px; height: 36px; display: grid; place-items: center; color: var(--ink-2); cursor: pointer; }
+.icon-btn svg { width: 17px; height: 17px; }
+@media (max-width: 900px) { .nav-links a.opt { display: none; } }
+@media (max-width: 480px) { .nav .wrap, .nav-links { gap: 10px; } .nav-links .pill { padding: 7px 11px; } .brand small { display: none; } }
+
+/* ---------- Hero ---------- */
+.hero { position: relative; padding: 64px 0 56px; overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 22px 22px; mask-image: linear-gradient(to bottom, rgba(0,0,0,.55), transparent 85%); -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.55), transparent 85%); pointer-events: none; }
+.hero .wrap { position: relative; display: grid; gap: 44px; grid-template-columns: 1fr; align-items: center; }
+.hero .wrap > * { min-width: 0; }
+@media (min-width: 980px) { .hero .wrap { grid-template-columns: 1fr 1.02fr; } .hero { padding: 88px 0 80px; } }
+.kicker { display: inline-flex; align-items: center; gap: 10px; font: 500 .8rem var(--mono); color: var(--teal-ink); background: var(--teal-soft); border-radius: 999px; padding: 5px 12px 5px 6px; }
+.kicker b { background: var(--teal); color: #fff; font-weight: 600; border-radius: 999px; padding: 1px 8px; }
+:root[data-theme="dark"] .kicker b { color: #04201c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kicker b { color: #04201c; } }
+.hero h1 { text-wrap: balance; font-size: clamp(2.2rem, 5vw, 3.5rem); line-height: 1.06; letter-spacing: -.035em; margin: 20px 0 18px; font-weight: 700; }
+.hero h1 .hl-t { color: var(--teal); }
+.hero h1 .hl-r { color: var(--c-red); }
+.lede { font-size: clamp(1.05rem, 2vw, 1.18rem); color: var(--ink-2); margin: 0 0 30px; max-width: 34em; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; font-weight: 600; font-size: .96rem; text-decoration: none; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.btn:hover { border-color: var(--ink-2); color: var(--ink); }
+.btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+.btn.primary:hover { background: var(--teal-ink); color: #fff; }
+:root[data-theme="dark"] .btn.primary, :root[data-theme="dark"] .btn.primary:hover { color: #04201c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary, :root:not([data-theme="light"]) .btn.primary:hover { color: #04201c; } }
+.btn svg { width: 17px; height: 17px; }
+.pipcmd { margin-top: 22px; display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; font: .86rem var(--mono); color: var(--ink-2); border: 1px dashed var(--line); padding: 8px 8px 8px 14px; border-radius: 10px; max-width: 100%; }
+.pipcmd span { white-space: normal; overflow-wrap: break-word; line-height: 1.5; min-width: 0; }
+.pipcmd .dollar { color: var(--muted); user-select: none; }
+
+/* Terminal */
+.term { background: var(--dark); color: var(--dark-text); border-radius: 16px; box-shadow: 0 30px 60px -30px rgba(10,30,28,.55), 0 0 0 1px var(--dark-line); overflow: hidden; min-width: 0; }
+.term-bar { display: flex; align-items: center; gap: 7px; padding: 12px 16px; border-bottom: 1px solid var(--dark-line); background: var(--dark-2); }
+.term-bar i { width: 11px; height: 11px; border-radius: 50%; background: #2c4a46; }
+.term-bar span { margin-left: 10px; font: .78rem var(--mono); color: var(--dark-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.term pre { margin: 0; padding: 18px 20px 20px; font: .8rem/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .term pre { font-size: .72rem; padding: 14px 14px 16px; } }
+.term .p { color: var(--dark-muted); }
+.term .cmd { color: #fff; }
+.term .dim { color: var(--dark-muted); }
+.term .t { color: var(--term-teal); }
+.term .a { color: var(--term-amber); }
+.term .r { color: #f08a83; }
+.term-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 18px; }
+.term-foot span { font: .74rem var(--mono); color: var(--dark-muted); border: 1px solid var(--dark-line); border-radius: 6px; padding: 2px 8px; }
+
+/* ---------- Stats ---------- */
+.stats { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--paper); }
+.stats .wrap { display: grid; grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 760px) { .stats .wrap { grid-template-columns: repeat(4, 1fr); } }
+.stat { padding: 26px 8px 24px; border-left: 1px solid var(--line); padding-left: 20px; }
+.stat:nth-child(odd) { border-left: 0; padding-left: 0; }
+@media (min-width: 760px) { .stat:nth-child(odd) { border-left: 1px solid var(--line); padding-left: 20px; } .stat:first-child { border-left: 0; padding-left: 0; } }
+@media (max-width: 759px) { .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); } }
+.stat b { font-variant-numeric: tabular-nums; display: block; font-size: 2.1rem; line-height: 1.1; letter-spacing: -.03em; font-weight: 700; }
+.stat span { color: var(--muted); font-size: .92rem; }
+
+/* ---------- Sections ---------- */
+section { padding: 84px 0; }
+section + section { border-top: 1px solid var(--line); }
+.sec-head { display: grid; gap: 10px; margin-bottom: 40px; max-width: 760px; }
+.label { font: 600 .76rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
+.sec-head h2 { text-wrap: balance; font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.15; letter-spacing: -.025em; margin: 0; }
+.sec-head p { margin: 0; color: var(--ink-2); font-size: 1.06rem; }
+
+/* Features */
+.features { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--line); }
+@media (min-width: 720px) { .features { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1000px) { .features { grid-template-columns: repeat(3, 1fr); } }
+.feature { padding: 26px 24px 28px 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 720px) { .feature { padding-right: 32px; } }
+.feature .n { font: 600 .72rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--teal); }
+.feature h3 { font-size: 1.12rem; margin: 6px 0 8px; letter-spacing: -.01em; }
+.feature p { margin: 0; color: var(--ink-2); font-size: .97rem; }
+.notice { margin-top: 36px; display: flex; gap: 14px; align-items: flex-start; background: var(--amber-soft); border-radius: var(--radius); padding: 16px 20px; color: var(--ink); }
+.notice svg { flex: none; width: 22px; height: 22px; color: var(--amber); margin-top: 2px; }
+.notice p { margin: 0; font-size: .97rem; }
+
+/* Pyramid + complexes */
+.pyr-grid { display: grid; gap: 28px; grid-template-columns: 1fr; align-items: center; }
+@media (min-width: 900px) { .pyr-grid { grid-template-columns: .9fr 1.1fr; gap: 44px; } }
+.figure { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 26px 24px 18px; box-shadow: var(--shadow); min-width: 0; }
+.figure svg { display: block; width: 100%; max-width: 520px; margin: 0 auto; height: auto; }
+.figure .cap { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; border-top: 1px solid var(--line-2); margin-top: 14px; padding-top: 14px; font-size: .88rem; color: var(--muted); }
+.cx { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+.cx li { display: grid; grid-template-columns: 14px 1fr; gap: 4px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cx li > div { min-width: 0; }
+.cx i { width: 12px; height: 12px; border-radius: 4px; margin-top: 6px; }
+.cx b { font-weight: 700; }
+.cx span { color: var(--ink-2); font-size: .95rem; }
+.cx em { font-style: italic; }
+
+/* Outputs list */
+.outputs { margin-top: 36px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; }
+.out { display: grid; grid-template-columns: 1fr; gap: 4px 24px; padding: 16px 20px; border-bottom: 1px solid var(--line-2); }
+.out:last-child { border-bottom: 0; }
+@media (min-width: 760px) { .out { grid-template-columns: 13rem 1fr; padding: 16px 24px; } }
+.out dt { display: grid; gap: 2px; margin: 0; }
+.out dt b { font: 600 .9rem var(--mono); color: var(--ink); }
+.out dt span { font-size: .84rem; color: var(--muted); }
+.out dd { margin: 0; color: var(--ink-2); font-size: .96rem; min-width: 0; }
+.fineprint { font-size: .87rem; color: var(--muted); margin: 14px 2px 0; }
+
+/* Method */
+.steps { display: grid; gap: 0; grid-template-columns: 1fr; counter-reset: s; }
+@media (min-width: 900px) { .steps { grid-template-columns: repeat(4, 1fr); } }
+.st { position: relative; padding: 0 0 30px 46px; }
+@media (min-width: 900px) { .st { padding: 48px 24px 0 0; } }
+.st::before { counter-increment: s; content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--teal); color: var(--teal); display: grid; place-items: center; font: 600 .78rem var(--mono); z-index: 1; }
+.st::after { content: ""; position: absolute; left: 16px; top: 32px; bottom: 0; width: 1.5px; background: var(--line); }
+.st:last-child::after { display: none; }
+@media (min-width: 900px) { .st::after { left: 32px; right: 0; top: 16px; bottom: auto; width: auto; height: 1.5px; } .st:last-child::after { display: none; } }
+.st h3 { margin: 0 0 6px; font-size: 1.08rem; }
+.st p { margin: 0; color: var(--ink-2); font-size: .95rem; }
+.split { margin-top: 44px; display: grid; gap: 18px; grid-template-columns: 1fr; }
+@media (min-width: 820px) { .split { grid-template-columns: 1fr 1fr; } }
+.panel-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; min-width: 0; }
+.panel-card h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 0; font-size: .94rem; }
+.kv dt { font: 600 .82rem var(--mono); color: var(--teal-ink); padding-top: 2px; white-space: nowrap; }
+.kv dd { margin: 0; color: var(--ink-2); }
+
+/* Validation (dark band) */
+#validation { background: var(--dark); color: var(--dark-text); border-top: 0; }
+#validation + section { border-top: 0; }
+#validation .label { color: var(--term-teal); }
+#validation .sec-head p { color: var(--dark-muted); }
+#validation h2 { color: #f2f7f5; }
+#validation a { color: var(--term-teal); }
+.forest { background: var(--dark-2); border: 1px solid var(--dark-line); border-radius: 18px; padding: 20px 22px 16px; margin: 0; }
+.fp-head, .fp-row, .fp-axis { display: grid; grid-template-columns: 1fr; gap: 4px 16px; align-items: center; }
+@media (min-width: 720px) { .fp-head, .fp-row, .fp-axis { grid-template-columns: 9.5rem 8rem 1fr; } }
+.fp-head { font: .74rem var(--mono); color: var(--dark-muted); padding-bottom: 8px; border-bottom: 1px solid var(--dark-line); }
+.fp-head .fp-dir { display: flex; justify-content: space-between; gap: 8px; }
+@media (max-width: 719px) { .fp-head > span:not(.fp-dir), .fp-axis > span:not(.fp-scale) { display: none; } }
+.fp-row { padding: 9px 0; border-bottom: 1px solid var(--dark-line); }
+.fp-row.sep { border-bottom: 1px solid var(--dark-muted); }
+.fp-name { font-weight: 600; color: #f2f7f5; font-size: .95rem; display: flex; align-items: center; gap: 8px; }
+.fp-name i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.fp-val { font: .82rem var(--mono); color: var(--dark-muted); white-space: nowrap; }
+@media (max-width: 719px) { .fp-row { grid-template-columns: 1fr auto; } .fp-track { grid-column: 1 / -1; } }
+.fp-track { position: relative; height: 22px; background-image: linear-gradient(to right, var(--dark-line) 1px, transparent 1px); background-size: 25% 100%; border-right: 1px solid var(--dark-line); }
+.fp-track::after { content: ""; position: absolute; left: 50%; top: -9px; bottom: -9px; border-left: 1px dashed var(--dark-muted); }
+.fp-ci { position: absolute; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; }
+.fp-dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; z-index: 1; }
+.fp-axis { padding-top: 6px; }
+.fp-scale { position: relative; height: 18px; font: .74rem var(--mono); color: var(--dark-muted); }
+.fp-scale span { position: absolute; transform: translateX(-50%); }
+.fp-scale span:first-child { transform: none; }
+.fp-scale span:last-child { transform: translateX(-100%); }
+.forest .cap { border-top: 1px solid var(--dark-line); margin-top: 12px; padding-top: 12px; font-size: .86rem; color: var(--dark-muted); }
+.findings { margin-top: 28px; display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .findings { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1000px) { .findings { grid-template-columns: repeat(3, 1fr); } }
+.finding { background: var(--dark-2); border: 1px solid var(--dark-line); border-radius: var(--radius); padding: 18px 20px; display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; }
+.finding .tag { font: 600 .72rem var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.finding .tag.ok { color: var(--term-teal); }
+.finding .tag.no { color: var(--term-amber); }
+.finding h3 { margin: 6px 0 6px; font-size: 1.05rem; color: #f2f7f5; }
+.finding p { margin: 0; font-size: .94rem; color: var(--dark-text); }
+.finding b.big { display: block; font-size: 1.6rem; line-height: 1.2; letter-spacing: -.02em; color: #fff; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.val-foot { margin-top: 26px; font-size: .9rem; color: var(--dark-muted); }
+
+/* Install */
+.install-grid { display: grid; gap: 28px; grid-template-columns: 1fr; align-items: start; }
+.install-grid > * { min-width: 0; }
+@media (min-width: 900px) { .install-grid { grid-template-columns: .8fr 1.2fr; } }
+.req { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.req li { position: relative; padding-left: 16px; color: var(--ink-2); font-size: .97rem; }
+.req li::before { content: ""; position: absolute; left: 0; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--teal); }
+.tabs { max-width: 100%; display: inline-flex; gap: 4px; padding: 4px; background: var(--line-2); border-radius: 11px; margin-bottom: 14px; flex-wrap: wrap; }
+.tab { border: 0; background: none; color: var(--ink-2); padding: 7px 14px; border-radius: 8px; font: 600 .9rem var(--sans); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.tabpanel[hidden] { display: none; }
+.tabpanel p { margin: 0 0 12px; color: var(--ink-2); font-size: .95rem; }
+.code { position: relative; background: var(--dark); color: var(--dark-text); border-radius: 12px; margin: 0 0 14px; }
+.code pre { margin: 0; padding: 16px 18px; padding-right: 76px; font: .83rem/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .code pre { font-size: .74rem; padding: 14px 14px 14px 14px; padding-top: 40px; } .recipe pre { font-size: .74rem; } }
+.code .c { color: var(--dark-muted); }
+.copy { position: absolute; top: 9px; right: 9px; font: 600 .74rem var(--sans); color: var(--dark-text); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
+.copy:hover { background: rgba(255,255,255,.15); }
+.pipcmd .copy { flex: none; position: static; color: var(--ink-2); background: var(--paper); border-color: var(--line); }
+
+/* Recipes */
+.recipes { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 820px) { .recipes { grid-template-columns: 1fr 1fr; } }
+.recipe { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.recipe h3 { margin: 0 0 4px; font-size: .98rem; }
+.recipe p { margin: 0 0 10px; color: var(--muted); font-size: .9rem; }
+.recipe pre { margin: 0; font: .8rem/1.6 var(--mono); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--line-2); border-radius: 8px; padding: 10px 12px; }
+
+/* Scope */
+.scope { display: grid; gap: 18px; grid-template-columns: 1fr; }
+@media (min-width: 820px) { .scope { grid-template-columns: 1fr 1fr; } }
+.scope .panel-card ul { margin: 0; padding-left: 1.1em; }
+.scope .panel-card li { margin: 7px 0; color: var(--ink-2); font-size: .96rem; }
+.scope .yes h3 { color: var(--teal-ink); }
+.scope .no h3 { color: var(--amber); }
+
+/* Docs */
+.docs { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .docs { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1000px) { .docs { grid-template-columns: repeat(3, 1fr); } }
+.doc { display: block; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; text-decoration: none; color: var(--ink); }
+.doc:hover { border-color: var(--teal); color: var(--ink); }
+.doc b { display: block; font: 600 .86rem var(--mono); color: var(--teal-ink); margin-bottom: 4px; }
+.doc span { color: var(--ink-2); font-size: .93rem; }
+
+/* Footer */
+footer { border-top: 1px solid var(--line); padding: 44px 0 56px; background: var(--paper); font-size: .93rem; color: var(--ink-2); }
+footer .wrap { display: grid; gap: 28px; grid-template-columns: 1fr; }
+@media (min-width: 760px) { footer .wrap { grid-template-columns: 2fr 1fr 1fr; } }
+footer p { margin: 6px 0 0; }
+footer h4 { margin: 0 0 10px; font: 600 .76rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+footer a { display: block; color: var(--ink-2); text-decoration: none; margin: 5px 0; }
+footer a:hover { color: var(--teal); }
+
+/* ---------- q2-consensus-taxonomy additions ---------- */
+:root { --db-silva: #0072B2; --db-gtdb: #E69F00; --db-gg2: #009E73; }
+#validation code { background: var(--dark-line); color: var(--dark-text); border-color: transparent; }
+.board { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.board-wrap { overflow-x: auto; }
+#consensus .pyr-grid { align-items: start; }
+@media (min-width: 900px) { #consensus .pyr-grid { grid-template-columns: 1fr; } #consensus .proc { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; } }
+.board { min-width: 640px; }
+.board th, .board td { padding-left: 8px; padding-right: 8px; }
+.board th, .board td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+.board th { font: 600 .72rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.board th i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
+.board td { font: .78rem var(--mono); color: var(--ink-2); white-space: nowrap; }
+.board td:first-child { font: 600 .78rem var(--mono); color: var(--muted); white-space: nowrap; }
+.board td.win { color: var(--teal-ink); font-weight: 600; background: var(--teal-soft); }
+.board tr:last-child td { border-bottom: 0; }
+.board .sfx { color: var(--amber); }
+.proc { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+.proc li { display: grid; grid-template-columns: 14px 1fr; gap: 4px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.proc li > div { min-width: 0; }
+.proc i { width: 12px; height: 12px; border-radius: 4px; margin-top: 6px; }
+.proc b { font-weight: 700; }
+.proc span { color: var(--ink-2); font-size: .95rem; }
+.agree { margin-top: 28px; overflow-x: auto; border: 1px solid var(--dark-line); border-radius: 14px; }
+.agree table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 520px; }
+.agree th, .agree td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--dark-line); vertical-align: top; }
+.agree tr:last-child td { border-bottom: 0; }
+.agree th { font: 600 .74rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dark-muted); background: var(--dark-2); }
+.agree td:first-child { color: #f2f7f5; font-weight: 600; }
+.agree td.m { font-family: var(--mono); color: var(--term-teal); white-space: nowrap; }
+.agree td { color: var(--dark-text); }
+</style>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="q2-consensus-taxonomy home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#123b37"/><rect x="5" y="6" width="9" height="4" rx="1.5" fill="#0072B2"/><rect x="5" y="14" width="9" height="4" rx="1.5" fill="#E69F00"/><rect x="5" y="22" width="9" height="4" rx="1.5" fill="#009E73"/><path d="M15 8 L20 15 M15 16 L20 16 M15 24 L20 17" stroke="#8ea8a2" stroke-width="1.6" stroke-linecap="round"/><rect x="20" y="13" width="7" height="6" rx="1.5" fill="#4fd1bd"/></svg>
+      q2-consensus-taxonomy <small>2026.12.1</small>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a class="opt" href="#consensus">Consensus</a>
+      <a class="opt" href="#method">Method</a>
+      <a class="opt" href="#validation">Validation</a>
+      <a class="opt" href="#install">Install</a>
+      <a class="opt" href="#usage">Usage</a>
+      <a class="opt" href="#cite">Cite</a>
+      <button class="icon-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <a class="pill" href="https://github.com/LaBiOmicS/q2-consensus-taxonomy">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="top">
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <span class="kicker"><b>QIIME 2</b> plugin · MIT licence</span>
+      <h1>One taxonomy from <span class="hl-t">several databases</span>, without inventing agreement.</h1>
+      <p class="lede">q2-consensus-taxonomy combines the assignments of the same features against SILVA, GTDB, Greengenes2, HOMD or any other reference into one <code>FeatureData[Taxonomy]</code>. It votes rank by rank, reconciles the naming conventions of each database, harmonizes names with LPSN, and stops at the last rank the databases really agree on.</p>
+      <div class="cta">
+        <a class="btn primary" href="#install">Get started
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn" href="https://github.com/LaBiOmicS/q2-consensus-taxonomy">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+          Source code</a>
+        <a class="btn" href="#validation">Validation</a>
+      </div>
+      <div class="pipcmd"><span><span class="dollar">$ </span>pip install --no-deps <wbr>git+https://<wbr>github.com/<wbr>LaBiOmicS/<wbr>q2-consensus-taxonomy.git</span><button class="copy" type="button" data-copy="pip install --no-deps git+https://github.com/LaBiOmicS/q2-consensus-taxonomy.git">Copy</button></div>
+    </div>
+    <div class="term" aria-label="Example run on four features classified against SILVA, GTDB and Greengenes2">
+      <div class="term-bar"><i></i><i></i><i></i><span>4 features · SILVA + GTDB + Greengenes2 · confidence-weighted</span></div>
+<pre><span class="p">$</span> <span class="cmd">qiime consensus-taxonomy vote-consensus \
+    --i-taxonomies silva.qza gtdb.qza gg2.qza \
+    --p-min-votes 2 \
+    --o-consensus-taxonomy consensus.qza</span>
+<span class="dim">Saved FeatureData[Taxonomy] to: consensus.qza</span>
+
+<span class="dim">feature  deepest taxon            Resolution</span>
+asv1     <span class="t">s__Blautia obeum</span>         Species
+asv2     <span class="t">s__Escherichia coli</span>      Species
+asv3     <span class="a">g__Streptococcus</span>         <span class="a">Species-group</span>
+           <span class="dim">s__Streptococcus oralis [0.51]</span>
+           <span class="dim">s__Streptococcus mitis  [0.49]</span>
+asv4     <span class="t">s__Cutibacterium acnes</span>   Species</pre>
+      <div class="term-foot"><span>real output · constructed inputs</span><span>names harmonized to LPSN</span><span>suffixes removed</span></div>
+    </div>
+  </div>
+</div>
+<div class="stats" aria-label="Key figures">
+  <div class="wrap">
+    <div class="stat"><b>79</b><span>synonyms in the built-in cross-walk, each checked on LPSN</span></div>
+    <div class="stat"><b>4</b><span>lineage formats: SILVA 138+/GTDB/GG2, SILVA 128/132, Greengenes 13_8, prefix-less</span></div>
+    <div class="stat"><b>0</b><span>ties that win: a split vote stops the lineage</span></div>
+    <div class="stat"><b>5.2 s</b><span>100 000 features × 4 databases on one core (2.2 s on four)</span></div>
+  </div>
+</div>
+
+<section id="consensus">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">Consensus</span>
+      <h2>The same organism, three spellings.</h2>
+      <p>Databases disagree for two reasons: real differences in reference and classifier, and plain differences in naming. SILVA writes <em>Firmicutes</em>, GTDB <em>Bacillota_A</em>, Greengenes2 <em>Firmicutes_A</em> with numbered classes and genera. Compared as text, they never agree. The plugin removes the naming differences first, so that only the real ones are left to vote on.</p>
+    </div>
+    <div class="pyr-grid">
+      <figure class="figure" style="margin:0">
+        <div class="board-wrap">
+          <table class="board" aria-label="Votes per rank for one ASV classified against SILVA, GTDB and Greengenes2">
+            <thead><tr><th>Rank</th><th><i style="background:var(--db-silva)"></i>SILVA</th><th><i style="background:var(--db-gtdb)"></i>GTDB</th><th><i style="background:var(--db-gg2)"></i>GG2</th><th>Consensus</th></tr></thead>
+            <tbody>
+              <tr><td>phylum</td><td>Firmicutes</td><td>Bacillota<span class="sfx">_A</span></td><td>Firmicutes<span class="sfx">_A</span></td><td class="win">Bacillota</td></tr>
+              <tr><td>class</td><td>Clostridia</td><td>Clostridia</td><td>Clostridia<span class="sfx">_258483</span></td><td class="win">Clostridia</td></tr>
+              <tr><td>order</td><td>Lachnospirales</td><td>Lachnospirales</td><td>Lachnospirales</td><td class="win">Lachnospirales</td></tr>
+              <tr><td>family</td><td>Lachnospiraceae</td><td>Lachnospiraceae</td><td>Lachnospiraceae</td><td class="win">Lachnospiraceae</td></tr>
+              <tr><td>genus</td><td>Blautia</td><td>Blautia<span class="sfx">_A</span></td><td>Blautia<span class="sfx">_A_141781</span></td><td class="win">Blautia</td></tr>
+              <tr><td>species</td><td>Blautia_obeum</td><td>Blautia<span class="sfx">_A</span> obeum</td><td>Blautia<span class="sfx">_A_141781</span> obeum</td><td class="win">Blautia obeum</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="cap"><span>asv1 of the example above. Compared as plain text, SILVA and GTDB alone already split at phylum and the lineage stops at <code>d__Bacteria</code> (<code>--p-genus-matching exact</code>); with relaxed matching it reaches the species.</span></figcaption>
+      </figure>
+      <ul class="proc">
+        <li><i style="background:var(--db-silva)"></i><div><b>Synonyms</b> <span>· historical names are mapped to their current, validly published names (<em>Firmicutes</em> → <em>Bacillota</em>, <em>Propionibacterium acnes</em> → <em>Cutibacterium acnes</em>, with the genus updated).</span></div></li>
+        <li><i style="background:var(--db-gtdb)"></i><div><b>Cluster suffixes</b> <span>· SILVA, GTDB and Greengenes2 suffixes (<code>_9</code>, <code>_A</code>, <code>_141781</code>) are ignored at every rank while voting; the output is written without them.</span></div></li>
+        <li><i style="background:var(--db-gg2)"></i><div><b>Composite taxa</b> <span>· SILVA composites such as <em>Escherichia-Shigella</em> are compatible with their members; the most specific taxon with support wins.</span></div></li>
+        <li><i style="background:var(--teal)"></i><div><b>Rank-by-rank vote</b> <span>· the winner must be unique and reach <code>min_majority</code> of the confidence-weighted votes. A database that disagrees at a higher rank counts as dissent below it.</span></div></li>
+        <li><i style="background:var(--amber)"></i><div><b>Lowest common ancestor</b> <span>· the lineage stops at the first rank without consensus, and the candidates left there are listed instead of being dropped.</span></div></li>
+      </ul>
+    </div>
+
+    <dl class="outputs">
+      <div class="out"><dt><b>Taxon</b><span>FeatureData[Taxonomy]</span></dt><dd>A single coherent lineage per feature, in one nomenclature, truncated at the deepest rank with consensus. Tools that read only <code>Taxon</code> are unaffected by the extra columns.</dd></div>
+      <div class="out"><dt><b>Confidence</b><span>weighted agreement</span></dt><dd>Fraction of the weighted votes that agree at the weakest supported rank. It measures agreement between inputs, not the probability that the call is correct.</dd></div>
+      <div class="out"><dt><b>Resolution</b><span>deepest rank</span></dt><dd><code>Species</code>, <code>Genus</code>, …; <code>&lt;Rank&gt;-group</code> when several candidates remain at the next rank; <code>Unassigned</code>.</dd></div>
+      <div class="out"><dt><b>Alternatives</b><span>candidates</span></dt><dd>Taxa at the rank where resolution stopped, with their weighted support, e.g. <code>s__Streptococcus oralis [0.51] | s__Streptococcus mitis [0.49]</code>.</dd></div>
+      <div class="out"><dt><b>summarize-consensus</b><span>Visualization</span></dt><dd>Offline report of assignment depth, resolution and support, with a searchable table and TSV export.</dd></div>
+    </dl>
+    <p class="fineprint">Disagreement between databases is reported as ambiguity (<code>Species-group</code> and its alternatives) instead of being silently truncated or decided by input order.</p>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">Why a plugin</span>
+      <h2>Conservative by construction.</h2>
+      <p>A consensus taxonomy is only useful if it never claims more agreement than there is. Every rule below is covered by the test suite.</p>
+    </div>
+    <div class="features">
+      <div class="feature"><span class="n">Ties</span><h3>A split vote never wins</h3><p>With two databases saying <em>A</em> and two saying <em>B</em>, the lineage stops above that rank. The result never depends on the order of the inputs.</p></div>
+      <div class="feature"><span class="n">Coherence</span><h3>One lineage, never a mix</h3><p>A class is never taken from one database and the phylum from another lineage. Inputs that lose at a higher rank count as dissent below it.</p></div>
+      <div class="feature"><span class="n">Weights</span><h3>Strong calls count more</h3><p>By default each input votes with its classifier confidence, so a weak species call on a short region counts less, with no region- or habitat-specific setting. <code>--p-vote-weighting equal</code> gives one vote each.</p></div>
+      <div class="feature"><span class="n">Nomenclature</span><h3>Only renames of the same taxon</h3><p>Partially split genera such as <em>Lactobacillus</em> are not renamed, only their transferred species. Heterotypic mergers that change a taxon's circumscription are not applied.</p></div>
+      <div class="feature"><span class="n">Minimum support</span><h3>One database cannot decide alone</h3><p><code>--p-min-votes 2</code> stops a single database from deciding the deepest ranks that the others leave unresolved.</p></div>
+      <div class="feature"><span class="n">Provenance</span><h3>Your synonyms, recorded</h3><p>Extra synonyms passed as QIIME 2 metadata (<code>--m-synonyms-file</code>) are stored in provenance with the rest of the parameters.</p></div>
+    </div>
+    <div class="notice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+      <p><strong>Agreement is not accuracy.</strong> Databases built from overlapping references can agree on the same mistake. A consensus reduces artificial splitting caused by naming and flags genuine disagreement; it does not replace a reference suited to the habitat and the amplified region.</p>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">Method</span>
+      <h2>From several classifications to one taxonomy.</h2>
+      <p>Four steps. The first is the usual classification; the plugin does the rest.</p>
+    </div>
+    <div class="steps">
+      <div class="st"><h3>Classify against each database</h3><p>Run <code>feature-classifier</code> on the same representative sequences with each reference. Keep the <code>Confidence</code> column.</p></div>
+      <div class="st"><h3>Vote</h3><p><code>vote-consensus</code> parses, harmonizes and votes rank by rank. Any number of taxonomies, in any of the supported formats.</p></div>
+      <div class="st"><h3>Read the ambiguity</h3><p><code>Resolution</code> and <code>Alternatives</code> say where and why each lineage stopped, instead of leaving an unexplained truncation.</p></div>
+      <div class="st"><h3>Summarize</h3><p><code>summarize-consensus</code> shows depth and support for the whole table, offline, with every row downloadable as TSV.</p></div>
+    </div>
+    <div class="split">
+      <div class="panel-card">
+        <h3>Actions</h3>
+        <dl class="kv">
+          <dt>vote-consensus</dt><dd>Method: consensus <code>FeatureData[Taxonomy]</code> with <code>Confidence</code>, <code>Resolution</code>, <code>Alternatives</code>.</dd>
+          <dt>summarize-consensus</dt><dd>Visualizer: resolution summary, depth, support and searchable table.</dd>
+          <dt>q2-consensus-taxonomy-check</dt><dd>Command-line check of QIIME 2, the synonym dictionary and plugin registration.</dd>
+        </dl>
+      </div>
+      <div class="panel-card">
+        <h3>Input</h3>
+        <dl class="kv">
+          <dt>taxonomies</dt><dd>Two or more <code>FeatureData[Taxonomy]</code> of the same features, from different databases or classifiers.</dd>
+          <dt>formats</dt><dd>SILVA 138+/GTDB/Greengenes2 (<code>d__</code>), SILVA 128/132 (<code>D_0__</code>), Greengenes 13_8 (<code>k__</code>), prefix-less.</dd>
+          <dt>placeholders</dt><dd><code>uncultured</code>, <code>metagenome</code>, <code>Ambiguous_taxa</code>, <code>sp.</code> … are treated as unresolved, not as taxa.</dd>
+          <dt>synonyms</dt><dd>Optional: QIIME 2 metadata, JSON or TSV, same rank on both sides.</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="validation">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">Validation</span>
+      <h2>Rules checked exhaustively; real-data evaluation in progress.</h2>
+      <p>The voting rules are verified by property tests and exhaustive enumeration, and the synonym dictionary against LPSN. A comparison with known compositions (mock communities) has not been done yet and is listed below as a limit. Tests run in CI on QIIME 2 2024.10 and 2026.10; the scripts are in the <a href="https://github.com/LaBiOmicS/q2-consensus-taxonomy">repository</a>.</p>
+    </div>
+    <div class="findings">
+      <div class="finding"><span class="tag ok">Exhaustive</span><b class="big">12 006</b><h3>Relaxed never loses a majority</h3><p>Every combination of up to five genus votes from a pool of SILVA composites, GTDB/SILVA suffixes and plain names, with three thresholds and both handling modes: whenever exact matching finds a strict majority, relaxed matching resolves at least as deep.</p></div>
+      <div class="finding"><span class="tag ok">Property test</span><b class="big">36 000</b><h3>Every call is supported</h3><p>3 000 random sets of up to five lineages, under twelve settings: every consensus taxon is backed by an input that does not contradict a higher consensus rank, and every support reaches <code>min_majority</code>.</p></div>
+      <div class="finding"><span class="tag ok">Checked</span><b class="big">79 / 79</b><h3>Synonyms against LPSN</h3><p>Every entry checked on LPSN on 2026-11-17 with <code>scripts/check_synonyms_lpsn.py</code>. Two deliberate exceptions are documented: <em>Epsilonbacteraeota</em> and <em>Lactobacillus zeae</em>.</p></div>
+      <div class="finding"><span class="tag ok">Passed</span><b class="big">50 tests</b><h3>Two QIIME 2 releases</h3><p>The full suite, including runs through the QIIME 2 framework, passes on the amplicon 2024.10 distribution and on 2026.10.</p></div>
+      <div class="finding"><span class="tag ok">Identical</span><b class="big">serial = parallel</b><h3>Same output on more cores</h3><p>The tests compare a run with two worker processes against the serial run, frame for frame, including the input order of the features.</p></div>
+      <div class="finding"><span class="tag no">Limit</span><b class="big">No mock yet</b><h3>Accuracy on known communities</h3><p>Resolution depth and agreement with a known composition, compared with single-database classification, have not been measured yet. Until then, the plugin claims consistency, not accuracy.</p></div>
+    </div>
+    <div class="agree">
+      <table>
+        <thead><tr><th>Run time, synthetic data</th><th>Features × databases</th><th>Workers</th><th>Seconds</th></tr></thead>
+        <tbody>
+          <tr><td>vote-consensus (function call)</td><td class="m">100 000 × 4</td><td class="m">1</td><td class="m">5.2</td></tr>
+          <tr><td>vote-consensus (function call)</td><td class="m">100 000 × 4</td><td class="m">4</td><td class="m">2.2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="val-foot">Measured on 2026-11-30 with QIIME 2 2026.10 on a single workstation, random lineages of depth 3–6 from four genera, confidence-weighted voting. Parallel workers are used from 5 000 features on.</p>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="install-grid">
+      <div class="sec-head" style="margin:0">
+        <span class="label">Install</span>
+        <h2>One line inside a QIIME 2 environment.</h2>
+        <ul class="req">
+          <li>QIIME 2 2026.10, or the QIIME 2 amplicon 2024.10 distribution.</li>
+          <li>No extra dependencies: everything the plugin needs (pandas) ships with QIIME 2, hence <code>--no-deps</code>.</li>
+          <li>Linux or macOS, as for QIIME 2.</li>
+          <li>Check the installation with <code>q2-consensus-taxonomy-check</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="tabs" role="tablist" aria-label="Installation method">
+          <button class="tab" role="tab" aria-selected="true" aria-controls="p-new" id="t-new">QIIME 2 2026.10</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="p-old" id="t-old">Amplicon 2024.10</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="p-env" id="t-env">Environment file</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="p-src" id="t-src">From source</button>
+        </div>
+        <div class="tabpanel" id="p-new" role="tabpanel" aria-labelledby="t-new">
+          <p>Since 2026.4 the amplicon plugins ship in the main QIIME 2 distribution.</p>
+          <div class="code"><button class="copy" type="button">Copy</button><pre>wget https://raw.githubusercontent.com/qiime2/distributions/refs/heads/dev/2026.10/qiime2/released/rachis-qiime2-linux-64-conda.yml
+conda env create -n qiime2-2026.10 --file rachis-qiime2-linux-64-conda.yml
+conda activate qiime2-2026.10
+pip install --no-deps git+https://github.com/LaBiOmicS/q2-consensus-taxonomy.git
+qiime dev refresh-cache
+q2-consensus-taxonomy-check</pre></div>
+        </div>
+        <div class="tabpanel" id="p-old" role="tabpanel" aria-labelledby="t-old" hidden>
+          <p>The last release of the separate amplicon distribution that the plugin is tested on.</p>
+          <div class="code"><button class="copy" type="button">Copy</button><pre>wget https://data.qiime2.org/distro/amplicon/qiime2-amplicon-2024.10-py310-linux-conda.yml
+conda env create -n qiime2-2024.10 --file qiime2-amplicon-2024.10-py310-linux-conda.yml
+conda activate qiime2-2024.10
+pip install --no-deps git+https://github.com/LaBiOmicS/q2-consensus-taxonomy.git
+qiime dev refresh-cache</pre></div>
+        </div>
+        <div class="tabpanel" id="p-env" role="tabpanel" aria-labelledby="t-env" hidden>
+          <p>A QIIME 2 Library environment file that installs QIIME 2 and the plugin together (<a href="https://github.com/LaBiOmicS/q2-consensus-taxonomy/tree/main/environment-files">environment-files/</a>).</p>
+          <div class="code"><button class="copy" type="button">Copy</button><pre>wget https://raw.githubusercontent.com/LaBiOmicS/q2-consensus-taxonomy/main/environment-files/q2-consensus-taxonomy-rachis-qiime2-2026.10.yml
+conda env create -n q2-consensus-taxonomy --file q2-consensus-taxonomy-rachis-qiime2-2026.10.yml
+conda activate q2-consensus-taxonomy</pre></div>
+        </div>
+        <div class="tabpanel" id="p-src" role="tabpanel" aria-labelledby="t-src" hidden>
+          <p>An editable install with the test and lint tools from <a href="https://github.com/LaBiOmicS/q2-consensus-taxonomy/blob/main/environment.yml"><code>environment.yml</code></a>.</p>
+          <div class="code"><button class="copy" type="button">Copy</button><pre>git clone https://github.com/LaBiOmicS/q2-consensus-taxonomy.git
+cd q2-consensus-taxonomy
+conda env update -n qiime2-2026.10 --file environment.yml
+conda activate qiime2-2026.10
+pip install -e . --no-deps
+pytest &amp;&amp; flake8</pre></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="usage">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">Usage</span>
+      <h2>Common recipes.</h2>
+      <p>All taxonomies must describe the same features (the same representative sequences). Features missing from a table abstain by default.</p>
+    </div>
+    <div class="recipes">
+      <div class="recipe"><h3>Classify against each database</h3><p>One classifier per reference, same sequences.</p><pre>for db in silva gtdb gg2; do
+  qiime feature-classifier classify-sklearn \
+    --i-classifier classifier-$db.qza \
+    --i-reads rep-seqs.qza \
+    --o-classification taxonomy-$db.qza
+done</pre></div>
+      <div class="recipe"><h3>Consensus with defaults</h3><p>Confidence-weighted, relaxed matching, built-in LPSN synonyms.</p><pre>qiime consensus-taxonomy vote-consensus \
+  --i-taxonomies taxonomy-silva.qza \
+                 taxonomy-gtdb.qza taxonomy-gg2.qza \
+  --p-min-votes 2 \
+  --o-consensus-taxonomy consensus.qza</pre></div>
+      <div class="recipe"><h3>Stricter agreement</h3><p>Two thirds of the votes, unresolved ranks vote "unclassified", weak calls dropped.</p><pre>qiime consensus-taxonomy vote-consensus \
+  --i-taxonomies taxonomy-*.qza \
+  --p-min-majority 0.67 \
+  --p-min-confidence 0.7 \
+  --p-unclassified-handling strict \
+  --o-consensus-taxonomy consensus-strict.qza</pre></div>
+      <div class="recipe"><h3>Your own synonyms</h3><p>Metadata file with an <code>accepted_name</code> column, recorded in provenance.</p><pre>qiime consensus-taxonomy vote-consensus \
+  --i-taxonomies taxonomy-*.qza \
+  --m-synonyms-file synonyms.tsv \
+  --p-use-silva-group-synonyms \
+  --o-consensus-taxonomy consensus.qza</pre></div>
+      <div class="recipe"><h3>Summarize</h3><p>Depth, resolution, support and a searchable table.</p><pre>qiime consensus-taxonomy summarize-consensus \
+  --i-taxonomy consensus.qza \
+  --o-visualization consensus.qzv</pre></div>
+      <div class="recipe"><h3>Print the references</h3><p>The plugin, LPSN and GTDB, as BibTeX.</p><pre>qiime consensus-taxonomy --citations</pre></div>
+    </div>
+  </div>
+</section>
+
+<section id="scope">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">Scope</span>
+      <h2>What the consensus can and cannot say.</h2>
+    </div>
+    <div class="scope">
+      <div class="panel-card yes">
+        <h3>q2-consensus-taxonomy tells you</h3>
+        <ul>
+          <li>The deepest lineage the databases agree on, in a single current nomenclature.</li>
+          <li>Where each lineage stopped and which candidates were left there, with their support.</li>
+          <li>How much the inputs agree for every feature (<code>Confidence</code>).</li>
+          <li>Which features differ only by naming and which by a real disagreement between databases.</li>
+        </ul>
+      </div>
+      <div class="panel-card no">
+        <h3>It does not tell you</h3>
+        <ul>
+          <li>Which assignment is correct: agreement is not accuracy, and accuracy on mock communities has not been measured yet.</li>
+          <li>Anything the databases cannot resolve: a consensus never goes deeper than its inputs.</li>
+          <li>Taxonomic opinions beyond renames: heterotypic mergers and unnamed SILVA clusters (<code>UCG-002</code>, <code>NK4A136_group</code>) are not mapped.</li>
+          <li>Fungal or eukaryotic nomenclature: the cross-walk covers prokaryotes (LPSN, GTDB).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="docs">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">Documentation</span>
+      <h2>Everything behind the votes.</h2>
+    </div>
+    <div class="docs">
+      <a class="doc" href="https://github.com/LaBiOmicS/q2-consensus-taxonomy#readme"><b>README.md</b><span>How the consensus is built, every parameter, and the SILVA group table.</span></a>
+      <a class="doc" href="https://github.com/LaBiOmicS/q2-consensus-taxonomy/blob/main/CHANGELOG.md"><b>CHANGELOG.md</b><span>Release notes.</span></a>
+      <a class="doc" href="https://github.com/LaBiOmicS/q2-consensus-taxonomy/blob/main/q2_consensus_taxonomy/lpsn_synonyms.json"><b>lpsn_synonyms.json</b><span>The 79 built-in synonyms applied by default.</span></a>
+      <a class="doc" href="https://github.com/LaBiOmicS/q2-consensus-taxonomy/blob/main/scripts/check_synonyms_lpsn.py"><b>scripts/check_synonyms_lpsn.py</b><span>Re-checks every synonym against LPSN; exit status 1 if one is flagged.</span></a>
+      <a class="doc" href="https://github.com/LaBiOmicS/q2-consensus-taxonomy/tree/main/q2_consensus_taxonomy/tests"><b>tests/</b><span>Property, exhaustive and end-to-end tests behind every rule on this page.</span></a>
+    </div>
+  </div>
+</section>
+
+<section id="cite">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">Cite</span>
+      <h2>Using q2-consensus-taxonomy in your work.</h2>
+      <p>Please cite the software version you ran, together with QIIME 2, the reference databases and classifiers used and, when nomenclature harmonization is applied, LPSN and GTDB. <code>qiime consensus-taxonomy --citations</code> prints them as BibTeX.</p>
+    </div>
+    <div class="code"><button class="copy" type="button">Copy</button><pre>@software{q2consensustaxonomy,
+  author  = {{LaBiOmicS -- Laboratory of Bioinformatics and Omics Sciences, University of Mogi das Cruzes}},
+  title   = {{q2-consensus-taxonomy}: multi-database consensus taxonomy
+             voting and LCA resolution for QIIME 2},
+  version = {2026.12.1},
+  year    = {2026},
+  url     = {https://github.com/LaBiOmicS/q2-consensus-taxonomy}
+}</pre></div>
+    <p class="fineprint">Parte <em>et al.</em> 2020, <a href="https://doi.org/10.1099/ijsem.0.004332"><em>Int J Syst Evol Microbiol</em> 70:5607</a>. Parks <em>et al.</em> 2022, <a href="https://doi.org/10.1093/nar/gkab776"><em>Nucleic Acids Res</em> 50:D785</a>.</p>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <div>
+      <div class="brand"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1d4d48"/><rect x="5" y="6" width="9" height="4" rx="1.5" fill="#0072B2"/><rect x="5" y="14" width="9" height="4" rx="1.5" fill="#E69F00"/><rect x="5" y="22" width="9" height="4" rx="1.5" fill="#009E73"/><path d="M15 8 L20 15 M15 16 L20 16 M15 24 L20 17" stroke="#8ea8a2" stroke-width="1.6" stroke-linecap="round"/><rect x="20" y="13" width="7" height="6" rx="1.5" fill="#4fd1bd"/></svg> q2-consensus-taxonomy</div>
+      <p>Developed at LaBiOmicS — Laboratory of Bioinformatics and Omics Sciences, University of Mogi das Cruzes.</p>
+      <p>MIT License.</p>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <a href="https://github.com/LaBiOmicS/q2-consensus-taxonomy">Source code</a>
+      <a href="https://github.com/LaBiOmicS/q2-consensus-taxonomy#readme">Documentation</a>
+      <a href="https://github.com/LaBiOmicS/q2-consensus-taxonomy/releases">Releases</a>
+    </div>
+    <div>
+      <h4>Community</h4>
+      <a href="https://github.com/LaBiOmicS/q2-consensus-taxonomy/issues">Report an issue</a>
+      <a href="https://forum.qiime2.org">QIIME 2 Forum</a>
+    </div>
+  </div>
+</footer>
+<script>
+(function () {
+  var root = document.documentElement;
+  try { var saved = localStorage.getItem('q2ct-theme'); if (saved) root.setAttribute('data-theme', saved); } catch (e) {}
+  document.getElementById('theme').addEventListener('click', function () {
+    var cur = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('q2ct-theme', next); } catch (e) {}
+  });
+  var nav = document.getElementById('nav');
+  var onScroll = function () { nav.classList.toggle('scrolled', window.scrollY > 8); };
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy');
+      if (!text) { var pre = btn.parentElement.querySelector('pre'); text = pre ? pre.innerText : ''; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          var t = btn.textContent; btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = t; }, 1400);
+        }, function () {});
+      }
+    });
+  });
+  var tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

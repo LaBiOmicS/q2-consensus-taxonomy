@@ -1,0 +1,23 @@
+# Development tooling for q2-consensus-taxonomy, added on top of an
+# official QIIME 2 environment. Supported and tested releases: 2024.10
+# (amplicon distribution) and 2026.10 (the amplicon plugins are part of the
+# main distribution since 2026.4). See README.md, "Installation".
+#
+#   # QIIME 2 2026.10
+#   wget https://raw.githubusercontent.com/qiime2/distributions/refs/heads/dev/2026.10/qiime2/released/rachis-qiime2-linux-64-conda.yml
+#   conda env create -n q2-consensus-taxonomy --file rachis-qiime2-linux-64-conda.yml
+#   conda env update -n q2-consensus-taxonomy --file environment.yml
+#   conda activate q2-consensus-taxonomy
+#   pip install -e . --no-deps
+#
+# Every runtime dependency (qiime2, q2-types, pandas) is already part of
+# those distributions; this file only adds the test, coverage and lint
+# tools.
+name: q2-consensus-taxonomy
+channels:
+  - conda-forge
+dependencies:
+  - pytest
+  - pytest-cov
+  - flake8
+  - pip

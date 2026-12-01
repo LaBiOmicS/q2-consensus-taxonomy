@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "q2-consensus-taxonomy"
+dynamic = ["version"]
+description = "QIIME 2 plugin for multi-database consensus taxonomy voting and LCA resolution."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "LaBiOmicS", email = "labiomics@bioinformatica.com.br" }
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics"
+]
+# qiime2 and q2-types are distributed through the QIIME 2 conda channel,
+# not PyPI; they are declared in environment.yml.
+dependencies = [
+    "pandas"
+]
+
+[project.urls]
+Homepage = "https://labiomics.github.io/q2-consensus-taxonomy/"
+Repository = "https://github.com/LaBiOmicS/q2-consensus-taxonomy"
+
+[project.entry-points."qiime2.plugins"]
+"q2-consensus-taxonomy" = "q2_consensus_taxonomy.plugin_setup:plugin"
+
+[project.scripts]
+q2-consensus-taxonomy-check = "q2_consensus_taxonomy._check:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "q2_consensus_taxonomy._version.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["q2_consensus_taxonomy*"]
+
+[tool.setuptools.package-data]
+q2_consensus_taxonomy = [
+    "citations.bib",
+    "*.json"
+]
+
+[tool.flake8]
+max-line-length = 99
+exclude = [".git", "__pycache__", "build", "dist", "*.egg-info"]
+
+[tool.pytest.ini_options]
+testpaths = ["q2_consensus_taxonomy"]
+
+[tool.coverage.run]
+source = ["q2_consensus_taxonomy"]
+omit = ["q2_consensus_taxonomy/tests/*"]

@@ -1,0 +1,20 @@
+{
+  "title": "q2-consensus-taxonomy: a QIIME 2 plugin for multi-database consensus taxonomy voting and LCA resolution",
+  "upload_type": "software",
+  "version": "2026.12.1",
+  "description": "<p>QIIME 2 plugin that combines taxonomy assignments obtained against different reference databases (SILVA, Greengenes2, GTDB, HOMD, GSR-DB, ...) into one consensus FeatureData[Taxonomy] using lineage-consistent, confidence-weighted voting, lowest-common-ancestor truncation and LPSN/GTDB nomenclature harmonization. Each feature is reported with its consensus confidence, resolution rank and alternative candidates.</p>",
+  "creators": [
+    {
+      "name": "LaBiOmicS",
+      "affiliation": "Laboratory of Bioinformatics and Omics Sciences, University of Mogi das Cruzes"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": ["QIIME 2", "microbiome", "taxonomy", "consensus taxonomy", "lowest common ancestor", "LPSN", "GTDB", "16S rRNA"],
+  "related_identifiers": [
+    {"identifier": "https://github.com/LaBiOmicS/q2-consensus-taxonomy", "relation": "isSupplementTo", "scheme": "url"},
+    {"identifier": "10.1099/ijsem.0.004332", "relation": "references", "scheme": "doi"},
+    {"identifier": "10.1093/nar/gkab776", "relation": "references", "scheme": "doi"}
+  ]
+}

@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use q2-consensus-taxonomy in your research, please cite it as below, together with QIIME 2, the reference databases and classifiers used and, when nomenclature harmonization is applied, LPSN and GTDB (see README.md, Citation)."
+title: "q2-consensus-taxonomy: a QIIME 2 plugin for multi-database consensus taxonomy voting and LCA resolution"
+version: 2026.12.1
+date-released: 2026-12-01
+url: "https://labiomics.github.io/q2-consensus-taxonomy/"
+repository-code: "https://github.com/LaBiOmicS/q2-consensus-taxonomy"
+license: MIT
+type: software
+authors:
+  - name: "LaBiOmicS — Laboratory of Bioinformatics and Omics Sciences, University of Mogi das Cruzes"
+    website: "https://github.com/LaBiOmicS"
+# TODO-AUTHOR: add the Zenodo concept DOI after the first deposit
+# identifiers:
+#   - type: doi
+#     value: "10.5281/zenodo.[TODO]"
+keywords:
+  - qiime2
+  - microbiome
+  - taxonomy
+  - consensus-taxonomy
+  - lowest-common-ancestor
+  - lpsn
+  - 16S-rRNA-amplicon
+  - bioinformatics
